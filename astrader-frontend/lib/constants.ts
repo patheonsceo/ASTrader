@@ -1,6 +1,9 @@
 export const NAV_ITEMS = [
     { href: '/', label: 'Dashboard' },
     { href: '/search', label: 'Search' },
+    { href: '/trade', label: 'Markets' },
+    { href: '/positions', label: 'Positions' },
+    { href: '/orders', label: 'Orders' },
     // { href: '/watchlist', label: 'Watchlist' },
 ];
 

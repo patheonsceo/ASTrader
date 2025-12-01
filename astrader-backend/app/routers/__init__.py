@@ -11,6 +11,7 @@ from app.routers.watchlist import router as watchlist_router
 from app.routers.market import router as market_router
 from app.routers.orders import router as orders_router
 from app.routers.positions import router as positions_router
+from app.routers.websocket import router as websocket_router
 
 __all__ = [
     "auth_router",
@@ -22,4 +23,5 @@ __all__ = [
     "market_router",
     "orders_router",
     "positions_router",
+    "websocket_router",
 ]

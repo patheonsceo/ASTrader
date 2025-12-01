@@ -1,44 +1,101 @@
 'use server';
 
-import {auth} from "@/lib/better-auth/auth";
-import {inngest} from "@/lib/inngest/client";
-import {headers} from "next/headers";
+import { createClient } from "@/lib/supabase/server";
+import { inngest } from "@/lib/inngest/client";
+import { redirect } from "next/navigation";
 
 export const signUpWithEmail = async ({ email, password, fullName, country, investmentGoals, riskTolerance, preferredIndustry }: SignUpFormData) => {
     try {
-        const response = await auth.api.signUpEmail({ body: { email, password, name: fullName } })
+        const supabase = await createClient();
 
-        if(response) {
-            await inngest.send({
-                name: 'app/user.created',
-                data: { email, name: fullName, country, investmentGoals, riskTolerance, preferredIndustry }
-            })
+        // Sign up the user
+        const { data, error } = await supabase.auth.signUp({
+            email,
+            password,
+            options: {
+                data: {
+                    full_name: fullName,
+                    country,
+                    investment_goals: investmentGoals,
+                    risk_tolerance: riskTolerance,
+                    preferred_industry: preferredIndustry,
+                },
+            },
+        });
+
+        if (error) {
+            console.error('Sign up failed:', error);
+            return { success: false, error: error.message };
         }
 
-        return { success: true, data: response }
+        // Trigger Inngest event for user creation
+        if (data.user) {
+            await inngest.send({
+                name: 'app/user.created',
+                data: {
+                    email,
+                    name: fullName,
+                    country,
+                    investmentGoals,
+                    riskTolerance,
+                    preferredIndustry
+                }
+            });
+        }
+
+        return { success: true, data };
     } catch (e) {
-        console.error('Sign up failed:', e)
-        const errorMessage = e instanceof Error ? e.message : 'An unexpected error occurred during sign up'
-        return { success: false, error: errorMessage }
+        console.error('Sign up failed:', e);
+        const errorMessage = e instanceof Error ? e.message : 'An unexpected error occurred during sign up';
+        return { success: false, error: errorMessage };
     }
 }
 
 export const signInWithEmail = async ({ email, password }: SignInFormData) => {
     try {
-        const response = await auth.api.signInEmail({ body: { email, password } })
+        const supabase = await createClient();
 
-        return { success: true, data: response }
+        const { data, error } = await supabase.auth.signInWithPassword({
+            email,
+            password,
+        });
+
+        if (error) {
+            console.error('Sign in failed:', error);
+            return { success: false, error: error.message };
+        }
+
+        return { success: true, data };
     } catch (e) {
-        console.log('Sign in failed', e)
-        return { success: false, error: 'Sign in failed' }
+        console.error('Sign in failed', e);
+        const errorMessage = e instanceof Error ? e.message : 'Sign in failed';
+        return { success: false, error: errorMessage };
     }
 }
 
 export const signOut = async () => {
     try {
-        await auth.api.signOut({ headers: await headers() });
+        const supabase = await createClient();
+        await supabase.auth.signOut();
+        redirect('/sign-in');
     } catch (e) {
-        console.log('Sign out failed', e)
-        return { success: false, error: 'Sign out failed' }
+        console.error('Sign out failed', e);
+        return { success: false, error: 'Sign out failed' };
+    }
+}
+
+export const getUser = async () => {
+    try {
+        const supabase = await createClient();
+        const { data: { user }, error } = await supabase.auth.getUser();
+
+        if (error) {
+            return { success: false, error: error.message };
+        }
+
+        return { success: true, data: user };
+    } catch (e) {
+        console.error('Get user failed', e);
+        return { success: false, error: 'Failed to get user' };
     }
 }
